@@ -11,7 +11,8 @@ People can sign up by email or a social account, and their habits and tasks are 
 1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor.
 2. Put the project URL and publishable key in `config.js`. Never put a secret key there.
 3. Under Authentication, set the site URL, and switch on the social providers you want.
-4. Set up custom SMTP, so confirmation and password reset emails reach everyone.
+4. Deploy the `link-preview` Edge Function from `supabase/functions`. It finds the picture and title for saved links.
+5. Set up custom SMTP, so confirmation and password reset emails reach everyone.
 
 While `config.js` is empty, the app runs without accounts.
 
