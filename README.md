@@ -1,6 +1,6 @@
 # Habits and tasks
 
-A habit tracker and to-do list with no build step.
+A habit tracker, to-do list and link collection with no build step.
 
 Live site: https://habit-tracker-blush-six.vercel.app
 

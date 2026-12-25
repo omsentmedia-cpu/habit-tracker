@@ -25,15 +25,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Check the token is set
-        run: |
-          if [ -z "$VERCEL_TOKEN" ]; then
-            echo "::error::Add a repository secret named VERCEL_TOKEN, then run this again."
-            exit 1
-          fi
+        if: env.VERCEL_TOKEN == ''
+        run: echo "::notice::Not deployed. Add a repository secret named VERCEL_TOKEN to turn on automatic deploys."
       - name: Collect the site files
+        if: env.VERCEL_TOKEN != ''
         run: |
           mkdir "$RUNNER_TEMP/site"
           cp index.html config.js supabase.js "$RUNNER_TEMP/site/"
       - name: Deploy
+        if: env.VERCEL_TOKEN != ''
         working-directory: ${{ runner.temp }}/site
         run: npx --yes vercel@69.8.0 deploy --prod --yes --token "$VERCEL_TOKEN"

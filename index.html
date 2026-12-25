@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Habits and tasks</title>
 <meta name="description" content="Track daily habits, keep your streaks going and manage your to-do list on every device.">
-<meta name="claude:search" content="A personal habit tracker and to-do list. Tick off habits on a weekly board, keep streaks going, add tasks with due dates, and see completion over the last 12 weeks. Frosted glass panels over soft blue, teal and coral light, with large round check marks. Also: daily planner, routine tracker, streak counter.">
+<meta name="claude:search" content="A personal habit tracker and to-do list. Tick off habits on a weekly board, keep streaks going, save important links as searchable, grouped tiles, add tasks with due dates, and see completion over the last 12 weeks. Frosted glass panels over soft blue, teal and coral light, with large round check marks. Also: daily planner, routine tracker, streak counter.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
 <style>
@@ -88,7 +88,7 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0;mar
 #note{color:var(--ink);font-size:14px}main #note{padding:0 clamp(18px,3vw,36px)}
 @media(max-width:760px){.lower{grid-template-columns:minmax(0,1fr)}
 .grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px}.grid>:first-child{grid-column:1/-1}.days>:first-child{display:none}.dot{width:min(44px,100%);height:auto;aspect-ratio:1}.habit{padding:8px 0 12px}}
-#acct{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 8px;margin:-12px 0 12px;font-size:15px}
+#acct{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 8px;font-size:15px}
 #who{overflow-wrap:anywhere}
 #auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px 64px;align-items:center}
 #auth .lead{font-size:20px;margin-top:14px;max-width:30em}
@@ -112,8 +112,30 @@ button:disabled{opacity:.6;cursor:default}
 .tt{flex:none;width:44px;padding:0;display:inline-grid;place-items:center;background:var(--field);border:1.5px solid var(--ring)}
 .tt svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 ::placeholder{color:var(--mute);opacity:1}
-.tools{display:flex;gap:10px}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+nav{display:flex;gap:4px;padding:4px;border-radius:28px;background:var(--glass);border:1px solid var(--edge)}
+nav a{display:grid;place-items:center;min-height:44px;padding:0 20px;border-radius:22px;color:var(--ink);font-weight:600;text-decoration:none}
+nav a[aria-current]{background:var(--go);color:var(--ongo)}
+#bar .tt{margin-left:auto}
+.view{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(12px,2vw,24px)}
+#find{display:grid;gap:12px}
+input[type=search]{width:100%;height:48px;border:1.5px solid var(--ring);border-radius:12px;background:var(--field);padding:0 14px}
+#chips{display:flex;flex-wrap:wrap;gap:8px}
+#chips button{border:1.5px solid var(--ring);background:var(--field);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chips [aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--ongo)}
+.gh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:8px}
+.gh h2{font-size:20px;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px}
+.tile{position:relative;display:flex;border-radius:18px;background:var(--field);border:1px solid var(--edge);box-shadow:0 4px 14px var(--shade)}
+.tile a{flex:1;display:flex;flex-direction:column;gap:2px;padding:16px;border-radius:18px;color:var(--ink);text-decoration:none}
+.tile a:hover b{text-decoration:underline}
+.tile i{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;font:700 22px/1 inherit;font-style:normal;font-size:22px;font-weight:700;margin-bottom:10px}
+.tile b{line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile small{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile button{position:absolute;top:8px;right:8px;width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
+.tile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .top{flex-wrap:nowrap;align-items:flex-start}
+@media(max-width:480px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile a{padding:12px}}
 </style><script>try{const t=localStorage.getItem('habits-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script><script src="config.js"></script><script src="supabase.js"></script></head><body>
 <section class="band board" id="auth" hidden>
  <div><h1>Keep your habits going, on every device</h1><p class="lead">Tick off your days, build streaks and keep your to-do list in one place.</p><div class="demo" id="demo" aria-hidden="true"></div></div>
@@ -127,10 +149,12 @@ button:disabled{opacity:.6;cursor:default}
   <button class="link" id="guest">Continue without an account</button></div>
 </section>
 <main>
+<header id="bar"><nav aria-label="Pages"><a href="#habits" id="nh">Habits</a><a href="#links" id="nl">Links</a></nav><button class="tt" id="tt2"></button>
+ <div id="acct" hidden><span id="who"></span><button id="import" class="line" hidden>Add this browser’s list</button><button id="out" class="line"></button></div></header>
+<div class="view" id="vh">
 <section class="band board">
- <div id="acct" hidden><span id="who"></span><button id="import" class="line" hidden>Add this browser’s list</button><button id="out" class="line"></button></div>
  <div class="row"><div><h1 id="date">Today</h1><p class="sub" id="sum" aria-live="polite">Loading your habits…</p></div>
- <div class="tools"><button class="tt" id="tt2"></button><button class="main" id="newh" disabled>Add habit</button></div></div>
+ <button class="main" id="newh" disabled>Add habit</button></div>
  <div id="habits"></div>
 </section>
 <section class="band lower">
@@ -139,12 +163,20 @@ button:disabled{opacity:.6;cursor:default}
  <div id="tasks"></div></div>
  <div><h2>Last 12 weeks</h2><div id="chart"></div></div>
 </section>
+</div>
+<section class="band board view" id="vl" hidden>
+ <div class="row"><div><h1>Links</h1><p class="sub" id="lsum" aria-live="polite">Loading your links…</p></div><button class="main" id="newl" disabled>Add link</button></div>
+ <div id="find"><input type="search" id="q" maxlength="200" placeholder="Search by name, address or group" aria-label="Search links" autocomplete="off"><div id="chips" role="group" aria-label="Filter by group"></div></div>
+ <div id="links"></div>
+</section>
 <p class="band" id="note"></p>
 </main>
 <dialog id="dlg" aria-labelledby="dt"><form id="df"><h2 id="dt"></h2>
- <label class="f" for="nm">Name</label><input type="text" id="nm" maxlength="200" autocomplete="off">
+ <div id="ufx"><label class="f" for="lu">Web address</label><input type="text" id="lu" inputmode="url" maxlength="2000" placeholder="example.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+ <label class="f" for="nm" id="nml">Name</label><input type="text" id="nm" maxlength="200" autocomplete="off">
  <fieldset id="hf"><legend>Repeat on</legend><div class="pick" id="pick"></div></fieldset>
  <div id="tfx"><label class="f" for="dd">Due date (optional)</label><input type="date" id="dd"></div>
+ <div id="lfx"><label class="f" for="lg">Group (optional)</label><input type="text" id="lg" maxlength="60" list="groups" placeholder="Work, Bills, Learning" autocomplete="off"><datalist id="groups"></datalist></div>
  <p class="err" id="err" role="alert" hidden></p>
  <div class="acts"><button type="button" id="del">Delete</button><button type="button" id="cancel" style="margin-left:auto">Cancel</button><button class="main" style="margin-left:0">Save</button></div></form></dialog>
 <div id="toast" role="status" hidden><span id="tm"></span><button id="undo">Undo</button></div>
@@ -162,6 +194,7 @@ const DAYS=h=>Array.isArray(h.days)?h.days:[0,1,2,3,4,5,6];
 let items=new Map(),store=null,week=0,edit=null,undoFn=null,timer,seen=today();
 const list=k=>[...items].filter(([,v])=>v.kind===k).map(([id,v])=>({...v,id})).sort((a,b)=>(a.created||0)-(b.created||0));
 
+const msg=t=>{$('sum').textContent=$('lsum').textContent=t};
 /* storage: one document per habit or task; each ticked day is its own field, so devices don't overwrite each other */
 const busy=new Map(),chain=new Map();let missed=false;
 const apply=m=>{for(const id of busy.keys()){missed=true;items.has(id)?m.set(id,items.get(id)):m.delete(id)}items=m;draw()};
@@ -183,7 +216,7 @@ function local(){
   ready();
 }
 async function boot(){
-  const slow=setTimeout(()=>{$('sum').textContent='Still connecting to your saved list…'},10000);
+  const slow=setTimeout(()=>{msg('Still connecting to your saved list…')},10000);
   try{
     const c=window.claude;if(!c?.use){clearTimeout(slow);return local()}
     const[db,user]=await Promise.all([c.use('db'),c.use('user')]);
@@ -194,9 +227,9 @@ async function boot(){
     col.onSnapshot(s=>{
       if(!on&&!s.docs.length&&s.metadata?.fromCache)return;
       clearTimeout(slow);take(s);if(!on)ready();
-    },()=>{clearTimeout(slow);if(!on)$('sum').textContent="Couldn't load your saved list. Reload the page to try again.";else toast('Lost connection. Reload to see the latest.')});
+    },()=>{clearTimeout(slow);if(!on)msg("Couldn't load your saved list. Reload the page to try again.");else toast('Lost connection. Reload to see the latest.')});
     $('note').textContent='Saved privately to your Claude account.';
-  }catch{clearTimeout(slow);$('sum').textContent="Couldn't load your saved list. Reload the page to try again."}
+  }catch{clearTimeout(slow);msg("Couldn't load your saved list. Reload the page to try again.")}
 }
 /* accounts: email or social sign-in through Supabase; the database only returns the signed-in person's rows */
 let sb=null,uid=null,mode='signup';
@@ -229,7 +262,7 @@ async function enter(user){
   const tab=()=>sb.from('items');
   store={write:async(id,op,v)=>must(await(op==='delete'?tab().delete().eq('user_id',uid).eq('id',id):op==='set'?tab().upsert({user_id:uid,id,data:v}):sb.rpc('merge_item',{item_id:id,patch:v}))),
     pull:()=>rows().then(apply).catch(()=>{})};
-  try{apply(await rows())}catch{$('sum').textContent="Couldn't load your saved list. Reload the page to try again.";return}
+  try{apply(await rows())}catch{msg("Couldn't load your saved list. Reload the page to try again.");return}
   try{localStorage.removeItem(G)}catch{}
   $('note').textContent='Saved privately to your account.';ready();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)store.pull()});
@@ -243,7 +276,7 @@ $('import').onclick=async()=>{
 };
 function accounts(){
   const back=new URLSearchParams(location.search+'&'+location.hash.slice(1)),failed=back.has('error');
-  if(!window.supabase){$('sum').textContent="Sign-in couldn't load. Reload the page to try again.";return}
+  if(!window.supabase){msg("Sign-in couldn't load. Reload the page to try again.");return}
   sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey);
   $('demo').innerHTML=[1,1,1,0,1,1,0].map(x=>x?`<i class="y">${CK}</i>`:'<i></i>').join('');
   const show=l=>{$('social').innerHTML=l.filter(p=>LOGO[p]).map(p=>`<button data-p="${p}">${LOGO[p][1]}Continue with ${LOGO[p][0]}</button>`).join('');$('soc').hidden=mode==='forgot'||mode==='newpass'||!$('social').children.length};
@@ -275,7 +308,7 @@ $('af').onsubmit=async e=>{
   $('ab').disabled=false;
 };
 let on=false;
-function ready(){on=true;$('newh').disabled=$('addt').disabled=false;draw()}
+function ready(){on=true;$('newh').disabled=$('newl').disabled=$('addt').disabled=false;draw()}
 
 function streak(h){
   const days=DAYS(h);if(!days.length)return 0;
@@ -304,26 +337,58 @@ function draw(){
     const w=plus(mon(t),(i-11)*7);let n=0,d=0;
     for(let j=0;j<7;j++){const k=plus(w,j);if(k>t)break;for(const[h,b]of st)if(k>=b&&(DAYS(h).includes(j)||h['d'+k])){n++;if(h['d'+k])d++}}
     const p=n?Math.round(d/n*100):0;return`<div class="bar"><span>${short(w)}</span><i><i style="width:${p}%"></i></i><b>${n?p+'%':'–'}</b></div>`}).join('')+'<p class="empty">Share of scheduled habits you completed, by week.</p>':'<p class="empty">Your weekly completion shows here once you add a habit.</p>';
+  drawLinks();
   if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
 }
+/* links: tiles saved like habits and tasks, one document each */
+let grp=null,shown=[];
+const web=u=>{try{const x=new URL(/^[a-z][a-z\d+.-]*:/i.test(u)&&!/^[^/:]+:\d/.test(u)?u:'https://'+u);return/^https?:$/.test(x.protocol)&&(x.hostname.includes('.')||x.hostname==='localhost')&&!x.username?x:null}catch{return null}};
+const host=x=>x.hostname.replace(/^www\./,''),groupOf=l=>String(l.group||'').trim();
+const allGroups=ls=>[...new Set(ls.map(groupOf))].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+const hue=t=>[...t].reduce((n,c)=>(n*31+c.codePointAt(0))%360,7);
+const PEN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/></svg>';
+function drawLinks(){
+  if(!on)return;
+  const all=list('link').map(l=>({...l,name:String(l.name||''),u:web(String(l.url||''))})).filter(l=>l.u).sort((a,b)=>a.name.localeCompare(b.name)),gs=allGroups(all),loose=all.some(l=>!groupOf(l));
+  if(grp!==null&&!(grp?gs.includes(grp):loose))grp=null;
+  const words=$('q').value.toLowerCase().split(/\s+/).filter(Boolean),hit=all.filter(l=>(grp===null||groupOf(l)===grp)&&words.every(w=>(l.name+' '+l.u.href+' '+groupOf(l)).toLowerCase().includes(w)));
+  $('lsum').textContent=!all.length?'Keep the pages you need most in one place':words.length||grp!==null?`${hit.length} of ${all.length} links`:all.length===1?'1 link saved':all.length+' links saved';
+  $('find').hidden=!all.length;
+  shown=[null,...gs,...(loose&&gs.length?['']:[])];
+  $('chips').innerHTML=gs.length?shown.map((g,i)=>`<button data-a="grp" data-i="${i}" data-k="g${i}" aria-pressed="${g===grp}">${g===null?'All':esc(g||'No group')}</button>`).join(''):'';
+  $('groups').innerHTML=gs.map(g=>`<option value="${esc(g)}">`).join('');
+  $('links').innerHTML=!all.length?'<div class="start"><p>Save a web address as a tile, put it in a group, and find it again by searching.</p><button class="line" data-a="newl">Add your first link</button></div>':
+  !hit.length?'<div class="start"><p>No links match your search.</p><button class="line" data-a="clearq">Clear search</button></div>':
+  [...gs,''].map(g=>[g,hit.filter(l=>groupOf(l)===g)]).filter(x=>x[1].length).map(([g,ls])=>(gs.length?`<div class="gh"><h2>${esc(g||'No group')}</h2>${g?`<button data-a="ren" data-i="${shown.indexOf(g)}" data-k="r${esc(g)}" aria-label="Rename group ${esc(g)}">Rename</button>`:''}</div>`:'')+
+  `<div class="tiles">${ls.map(l=>{const n=l.name||host(l.u);return`<div class="tile"><a href="${esc(l.u.href)}" target="_blank" rel="noopener noreferrer"><i style="background:hsl(${hue(host(l.u))} 55% 32%)" aria-hidden="true">${esc([...n][0].toUpperCase())}</i><b>${esc(n)}</b><small>${esc(host(l.u))}</small></a><button data-a="edit" data-id="${esc(l.id)}" data-k="n${esc(l.id)}" aria-label="Edit ${esc(n)}" title="Edit">${PEN}</button></div>`}).join('')}</div>`).join('');
+}
+$('q').oninput=drawLinks;
+$('newl').onclick=()=>openD(null,null,'link');
+function route(){const l=location.hash==='#links';$('vh').hidden=l;$('vl').hidden=!l;for(const[i,x]of[['nh',!l],['nl',l]])x?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current')}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();
 function toast(m,fn){$('tm').textContent=m;undoFn=fn;$('undo').hidden=!fn;$('toast').style.paddingRight=fn?'':'20px';$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,7000)}
 $('undo').onclick=()=>{undoFn?.();$('toast').hidden=true};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const addH=(name,days)=>save(nid(),'set',{kind:'habit',name,days,created:Date.now()});
 $('pick').innerHTML=D.map((d,i)=>`<label>${d}<input type="checkbox" id="w${i}" aria-label="${d}"></label>`).join('');
-function openD(id,v){
-  const x=id?items.get(id):{kind:'habit'};if(!x)return;edit={id,kind:x.kind};
-  const h=x.kind==='habit';$('dt').textContent=id?(h?'Edit habit':'Edit task'):'New habit';
-  $('nm').value=v?.name??x.name??'';$('dd').value=v?.due??x.due??'';const ds=v?.days??DAYS(x);D.forEach((_,i)=>$('w'+i).checked=ds.includes(i));
-  $('hf').hidden=!h;$('tfx').hidden=h;$('del').hidden=!id;$('err').hidden=true;$('dlg').showModal();$('nm').focus();
+function openD(id,v,kind){
+  const x=kind==='group'?{kind,name:id}:id?items.get(id):{kind:kind||v?.kind||'habit',group:grp||''};if(!x)return;edit={id,kind:x.kind};
+  const k=x.kind,l=k==='link';$('dt').textContent=k==='group'?'Rename group':(id?'Edit ':'New ')+k;
+  $('nml').textContent=l?'Name (optional)':'Name';$('nm').value=v?.name??x.name??'';$('dd').value=v?.due??x.due??'';$('lu').value=v?.url??x.url??'';$('lg').value=v?.group??x.group??'';
+  const ds=v?.days??DAYS(x);D.forEach((_,i)=>$('w'+i).checked=ds.includes(i));
+  $('hf').hidden=k!=='habit';$('tfx').hidden=k!=='task';$('ufx').hidden=$('lfx').hidden=!l;$('del').hidden=!id||k==='group';$('err').hidden=true;$('dlg').showModal();$(l&&!id?'lu':'nm').focus();
 }
 const picked=()=>D.map((_,i)=>i).filter(i=>$('w'+i).checked);
 $('dlg').onclose=()=>edit=null;$('cancel').onclick=()=>$('dlg').close();
 $('newh').onclick=()=>openD(null);
-$('df').onsubmit=e=>{e.preventDefault();const name=$('nm').value.trim(),days=picked(),h=edit.kind==='habit';
-  const bad=!name?'Enter a name.':h&&!days.length?'Pick at least one day.':'';$('err').textContent=bad;$('err').hidden=!bad;if(bad)return;
-  if(edit.id){if(items.has(edit.id))save(edit.id,'update',h?{name,days}:{name,due:$('dd').value})}else addH(name,days);$('dlg').close()};
-$('del').onclick=()=>{const id=edit.id,v=items.get(id);$('dlg').close();if(!v)return;save(id,'delete');toast((v.kind==='habit'?'Habit':'Task')+' deleted',()=>save(id,'set',v))};
+$('df').onsubmit=e=>{e.preventDefault();const k=edit.kind,id=edit.id,days=picked(),u=k==='link'?web($('lu').value.trim()):null,name=$('nm').value.trim()||(u?host(u):'');
+  const bad=k==='link'&&!u?'Enter a web address, such as example.com.':!name?'Enter a name.':k==='habit'&&!days.length?'Pick at least one day.':'';$('err').textContent=bad;$('err').hidden=!bad;if(bad)return;
+  const ls=list('link'),same=g=>allGroups(ls).find(x=>x.toLowerCase()===g.toLowerCase())||g;
+  if(k==='group'){const to=name.slice(0,60),known=allGroups(ls).find(x=>x!==id&&x.toLowerCase()===to.toLowerCase())||to;if(known!==id){if(grp===id)grp=known;ls.filter(l=>groupOf(l)===id).forEach(l=>save(l.id,'update',{group:known}))}}
+  else{const f=k==='habit'?{name,days}:k==='task'?{name,due:$('dd').value}:{name,url:u.href,group:same($('lg').value.trim())};
+    if(id){if(items.has(id))save(id,'update',f)}else save(nid(),'set',{kind:k,...f,created:Date.now()})}
+  $('dlg').close()};
+$('del').onclick=()=>{const id=edit.id,v=items.get(id);$('dlg').close();if(!v)return;save(id,'delete');toast(({habit:'Habit',task:'Task',link:'Link'})[v.kind]+' deleted',()=>save(id,'set',v))};
 $('tf').onsubmit=e=>{e.preventDefault();const name=$('task').value.trim();if(!name||!on)return $('task').focus();save(nid(),'set',{kind:'task',name,due:$('due').value,done:0,created:Date.now()});$('task').value='';$('due').value='';$('task').focus()};
 $('clear').onclick=()=>{const a=[...items].filter(([,v])=>v.kind==='task'&&v.done);a.forEach(([id])=>save(id,'delete'));toast(a.length+(a.length===1?' task':' tasks')+' cleared',()=>a.forEach(([id,v])=>save(id,'set',v)))};
 document.querySelector('main').addEventListener('click',e=>{
@@ -332,6 +397,10 @@ document.querySelector('main').addEventListener('click',e=>{
   else if(a==='day'&&x)save(id,'update',{['d'+d]:!x['d'+d]});
   else if(a==='tick'&&x)save(id,'update',{done:x.done?0:Date.now()});
   else if(a==='edit')openD(id);
+  else if(a==='newl')openD(null,null,'link');
+  else if(a==='clearq'){$('q').value='';grp=null;draw();$('q').focus()}
+  else if(a==='grp'){grp=shown[b.dataset.i];draw()}
+  else if(a==='ren')openD(shown[b.dataset.i],null,'group');
   else if(a==='prev'){week--;draw()}else if(a==='next'){week=Math.min(0,week+1);draw()}else if(a==='now'){week=0;draw()}
 });
 /* light or dark: follows the device until the person picks one */
@@ -342,7 +411,7 @@ mq.addEventListener('change',paint);new MutationObserver(paint).observe(root,{at
 const roll=()=>{if(seen!==today()){seen=today();draw()}};setInterval(roll,30000);document.addEventListener('visibilitychange',roll);
 /* keep unsent typing when a new version of the page loads */
 let back=null;const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({task:$('task').value,due:$('due').value,week,dlg:edit&&{id:edit.id,name:$('nm').value,due:$('dd').value,days:picked()}}));
+hot?.snapshot?.(()=>({task:$('task').value,due:$('due').value,week,dlg:edit&&edit.kind!=='group'&&{id:edit.id,kind:edit.kind,name:$('nm').value,due:$('dd').value,url:$('lu').value,group:$('lg').value,days:picked()}}));
 const start=s=>{$('task').value=s?.task||'';$('due').value=s?.due||'';week=Math.min(0,s?.week|0);back=s?.dlg;const go=()=>on?back&&openD(back.id,back):setTimeout(go,200);if(back)go();draw()};
 hot?.ready?hot.ready(start):start(hot?.data);
 hasAccounts?accounts():boot();
