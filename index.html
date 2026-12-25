@@ -147,7 +147,7 @@ input[type=search]{width:100%;height:48px;border:1.5px solid var(--ring);border-
 .grp{border-radius:20px;outline:2px dashed transparent;outline-offset:6px}
 .over{outline-color:var(--go)!important}
 .lift{opacity:.35}
-#ghost{position:fixed;z-index:9;left:0;top:0;margin:0;pointer-events:none;opacity:.94;box-shadow:0 20px 44px #00000059}
+#ghost{transform-origin:0 0;transition:none;position:fixed;z-index:9;left:0;top:0;margin:0;pointer-events:none;opacity:.94;box-shadow:0 20px 44px #00000059}
 #tray{position:fixed;z-index:8;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100vw - 24px));max-height:45vh;overflow:auto;padding:12px 14px 14px;border-radius:20px;border:1px solid var(--edge);background:light-dark(#f7fafe,#16253f);box-shadow:0 14px 40px var(--shade)}
 #tray p{font-weight:600;margin-bottom:8px}
 #tray div{display:flex;flex-wrap:wrap;gap:8px}
@@ -420,8 +420,8 @@ function lift(){
   $('tray').hidden=false;if(drag.touch)navigator.vibrate?.(15);follow();
 }
 function follow(){
-  $('ghost').style.transform=`translate(${drag.x-drag.dx}px,${drag.y-drag.dy}px) rotate(2deg)`;
-  const o=document.elementFromPoint(drag.x,drag.y)?.closest('[data-drop]')||null;
+  const g=$('ghost'),at=document.elementFromPoint(drag.x,drag.y),o=at?.closest('[data-drop]')||null;
+  g.style.transform=drag.touch||at?.closest('#tray')?`translate(${drag.x-g.offsetWidth*.25}px,${drag.y-g.offsetHeight*.5-26}px) scale(.5)`:`translate(${drag.x-drag.dx}px,${drag.y-drag.dy}px) rotate(2deg)`;
   if(o!==drag.over){drag.over?.classList.remove('over');o?.classList.add('over');drag.over=o}
 }
 function drop(ok){
