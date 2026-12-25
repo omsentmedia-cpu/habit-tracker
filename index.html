@@ -81,9 +81,43 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0;mar
 #note{color:var(--mute);font-size:14px;padding-top:0}
 @media(max-width:760px){.lower{grid-template-columns:minmax(0,1fr)}
 .grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px}.grid>:first-child{grid-column:1/-1}.days>:first-child{display:none}.dot{width:44px;height:44px}.habit{padding:8px 0 12px}}
-</style></head><body>
+#acct{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 8px;margin:-12px 0 12px;font-size:15px}
+#who{overflow-wrap:anywhere}
+#auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px 64px;align-items:center}
+#auth .lead{font-size:20px;margin-top:14px;max-width:30em}
+.demo{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;max-width:440px;margin-top:32px}
+.demo i{aspect-ratio:1;border-radius:50%;border:2.5px solid var(--ring);display:grid;place-items:center}
+.demo svg{width:50%;fill:none;stroke:var(--ongo);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.demo .y{background:var(--go);border-color:var(--go)}
+.card{background:var(--bg);border-radius:18px;padding:clamp(20px,3vw,32px)}
+.card label{display:block;font-weight:600;margin:16px 0 6px}
+.card input{width:100%}
+.card form .main{width:100%;margin-top:20px;min-height:48px}
+input[type=email],input[type=password]{height:48px;border:2px solid var(--mute);border-radius:10px;background:var(--bg);padding:0 12px}
+.link{padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.social{display:grid;gap:10px;margin-top:18px}
+.social button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border:2px solid var(--mute)}
+.social svg{width:20px;height:20px;flex:none}
+.or{color:var(--mute);text-align:center;margin-top:16px}
+.ok{margin-top:12px;font-weight:600}
+button:disabled{opacity:.6;cursor:default}
+.icon:disabled{opacity:.3}
+@media(max-width:760px){#auth{grid-template-columns:minmax(0,1fr);align-content:start;min-height:0}.demo{display:none}#auth .lead{font-size:17px;margin-top:8px}}
+</style><script src="config.js"></script><script src="supabase.js"></script></head><body>
+<section class="board" id="auth" hidden>
+ <div><h1>Keep your habits going, on every device</h1><p class="lead">Tick off your days, build streaks and keep your to-do list in one place.</p><div class="demo" id="demo" aria-hidden="true"></div></div>
+ <div class="card"><h2 id="at"></h2>
+  <div id="soc"><div class="social" id="social"></div><p class="or">or use your email</p></div>
+  <form id="af"><div id="ef"><label for="em">Email</label><input type="email" id="em" autocomplete="email" required></div>
+  <div id="pf"><label for="pw" id="pl">Password</label><input type="password" id="pw" minlength="8"></div>
+  <p class="err" id="ae" role="alert" hidden></p><p class="ok" id="ao" role="status" hidden></p>
+  <button class="main" id="ab"></button></form>
+  <div class="row"><button class="link" id="swap"></button><button class="link" id="forgot">Forgot password?</button></div>
+  <button class="link" id="guest">Continue without an account</button></div>
+</section>
 <main>
 <section class="band board">
+ <div id="acct" hidden><span id="who"></span><button id="import" class="line" hidden>Add this browser’s list</button><button id="out" class="line"></button></div>
  <div class="row"><div><h1 id="date">Today</h1><p class="sub" id="sum" aria-live="polite">Loading your habits…</p></div>
  <button class="main" id="newh" disabled>Add habit</button></div>
  <div id="habits"></div>
@@ -129,11 +163,12 @@ function save(id,op,val){
   }).finally(()=>{const n=busy.get(id)-1;n?busy.set(id,n):(busy.delete(id),chain.delete(id));if(!busy.size&&missed){missed=false;store.pull?.()}});
   chain.set(id,p);
 }
+const K='habits-tasks',G='habits-guest',cfg=window.APP_CONFIG||{},hasAccounts=!window.claude?.use&&!!(cfg.supabaseUrl&&cfg.supabaseKey);
 function local(){
-  const K='habits-tasks';let ok=true;
+  let ok=true;
   try{items=new Map(JSON.parse(localStorage.getItem(K)||'[]'))}catch{ok=false}
   store={write:async()=>{localStorage.setItem(K,JSON.stringify([...items]))}};
-  $('note').textContent=ok?window.claude?.use?'Saved in this browser only. Open the page signed in to Claude to keep your list on every device.':'Saved in this browser only. Clearing your browser data erases your list.':"This view can't save. Changes will be lost when you close the page.";
+  $('note').textContent=ok?window.claude?.use?'Saved in this browser only. Open the page signed in to Claude to keep your list on every device.':hasAccounts?'Saved in this browser only. Sign up to keep your list safe and see it on every device.':'Saved in this browser only. Clearing your browser data erases your list.':"This view can't save. Changes will be lost when you close the page.";
   ready();
 }
 async function boot(){
@@ -152,6 +187,82 @@ async function boot(){
     $('note').textContent='Saved privately to your Claude account.';
   }catch{clearTimeout(slow);$('sum').textContent="Couldn't load your saved list. Reload the page to try again."}
 }
+/* accounts: email or social sign-in through Supabase; the database only returns the signed-in person's rows */
+let sb=null,uid=null,mode='signup';
+const LOGO={google:['Google','<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.09a6.6 6.6 0 0 1 0-4.18V7.07H2.18a11 11 0 0 0 0 9.86l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>'],
+github:['GitHub','<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>']};
+const MODES={signup:['Create your account','Sign up','Already have an account? Log in'],login:['Log in','Log in','New here? Create an account'],forgot:['Reset your password','Email me a reset link','Back to log in'],newpass:['Choose a new password','Save password','']};
+const ERR={invalid_credentials:'That email and password don’t match. Try again or reset your password.',email_not_confirmed:'Confirm your email first, using the link we sent you.',user_already_exists:'That email already has an account. Log in instead.',email_exists:'That email already has an account. Log in instead.',weak_password:'Choose a longer or less common password.',same_password:'Choose a password you haven’t used here before.',email_address_invalid:'Enter a valid email address.',signup_disabled:'New accounts are switched off right now.',over_email_send_rate_limit:'Too many emails sent. Wait a while and try again.',over_request_rate_limit:'Too many tries. Wait a few minutes and try again.'};
+const home=()=>location.origin+location.pathname;
+const say=(e,o)=>{$('ae').textContent=e||'';$('ae').hidden=!e;$('ao').textContent=o||'';$('ao').hidden=!o};
+const saved=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch{return[]}};
+function view(m){
+  mode=m;const[t,b,s]=MODES[m];$('auth').hidden=false;document.querySelector('main').hidden=true;say();
+  $('at').textContent=t;$('ab').textContent=b;$('swap').textContent=s;$('swap').hidden=!s;$('forgot').hidden=m!=='login';$('guest').hidden=m==='newpass';
+  $('soc').hidden=m==='forgot'||m==='newpass'||!$('social').children.length;
+  $('ef').hidden=m==='newpass';$('em').required=m!=='newpass';$('pf').hidden=m==='forgot';$('pw').required=m!=='forgot';
+  $('pl').textContent=m==='login'?'Password':'Password (at least 8 characters)';$('pw').minLength=m==='login'?0:8;$('pw').autocomplete=m==='login'?'current-password':'new-password';$('pw').value='';
+}
+function showApp(){$('auth').hidden=true;document.querySelector('main').hidden=false}
+function guest(){try{localStorage.setItem(G,'1')}catch{}showApp();$('acct').hidden=false;$('who').textContent='';$('out').textContent='Sign up or log in';$('out').onclick=()=>view('signup');if(!on)local()}
+async function rows(){
+  const m=new Map();
+  for(let i=0;;i+=1000){const{data,error}=await sb.from('items').select('id,data').order('id').range(i,i+999);if(error)throw error;data.forEach(r=>m.set(r.id,r.data));if(data.length<1000)return m}
+}
+const must=r=>{if(r.error)throw r.error};
+async function enter(user){
+  if(uid===user.id)return;
+  if(uid||on)return location.reload();
+  uid=user.id;showApp();$('acct').hidden=false;$('who').textContent=user.email||'Signed in';$('out').textContent='Log out';
+  $('out').onclick=async()=>{$('out').disabled=true;await Promise.allSettled(chain.values());await sb.auth.signOut({scope:'local'});location.reload()};
+  const tab=()=>sb.from('items');
+  store={write:async(id,op,v)=>must(await(op==='delete'?tab().delete().eq('user_id',uid).eq('id',id):op==='set'?tab().upsert({user_id:uid,id,data:v}):sb.rpc('merge_item',{item_id:id,patch:v}))),
+    pull:()=>rows().then(apply).catch(()=>{})};
+  try{apply(await rows())}catch{$('sum').textContent="Couldn't load your saved list. Reload the page to try again.";return}
+  try{localStorage.removeItem(G)}catch{}
+  $('note').textContent='Saved privately to your account.';ready();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)store.pull()});
+  $('import').hidden=!saved().length;
+}
+$('import').onclick=async()=>{
+  const l=saved();$('import').disabled=true;
+  try{must(await sb.from('items').upsert(l.map(([id,data])=>({user_id:uid,id,data})),{ignoreDuplicates:true}));localStorage.removeItem(K);$('import').hidden=true;await store.pull();toast('Your list from this browser is now in your account.')}
+  catch{toast("That list couldn't be added. Try again.")}
+  $('import').disabled=false;
+};
+function accounts(){
+  const back=new URLSearchParams(location.search+'&'+location.hash.slice(1)),failed=back.has('error');
+  if(!window.supabase){$('sum').textContent="Sign-in couldn't load. Reload the page to try again.";return}
+  sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey);
+  $('demo').innerHTML=[1,1,1,0,1,1,0].map(x=>x?`<i class="y">${CK}</i>`:'<i></i>').join('');
+  const show=l=>{$('social').innerHTML=l.filter(p=>LOGO[p]).map(p=>`<button data-p="${p}">${LOGO[p][1]}Continue with ${LOGO[p][0]}</button>`).join('');$('soc').hidden=mode==='forgot'||mode==='newpass'||!$('social').children.length};
+  const want=cfg.providers||[];
+  fetch(cfg.supabaseUrl+'/auth/v1/settings',{headers:{apikey:cfg.supabaseKey}}).then(r=>r.ok?r.json():Promise.reject()).then(s=>show(want.filter(p=>s.external?.[p]))).catch(()=>show(want));
+  let recovering=false;
+  sb.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{
+    if(ev==='PASSWORD_RECOVERY'){recovering=true;return view('newpass')}
+    if(ev==='USER_UPDATED'&&recovering){recovering=false;showApp();toast('Password changed.');return enter(session.user)}
+    if(recovering)return;
+    if(session)return enter(session.user);
+    if(uid)return location.reload();
+    if(ev!=='INITIAL_SESSION')return;
+    let g=false;try{g=!!localStorage.getItem(G)}catch{}
+    if(failed){view('login');say('That sign-in was cancelled or the link has expired. Try again.');history.replaceState(null,'',home())}
+    else if(g||saved().length)guest();else view('signup');
+  }));
+}
+$('social').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;b.disabled=true;const{error}=await sb.auth.signInWithOAuth({provider:b.dataset.p,options:{redirectTo:home()}});if(error){b.disabled=false;say('That didn’t work. Try again.')}};
+$('swap').onclick=()=>view(mode==='login'?'signup':'login');$('forgot').onclick=()=>view('forgot');$('guest').onclick=guest;
+$('af').onsubmit=async e=>{
+  e.preventDefault();say();const email=$('em').value.trim(),password=$('pw').value,m=mode;$('ab').disabled=true;
+  try{
+    const a=sb.auth,{data,error}=m==='signup'?await a.signUp({email,password,options:{emailRedirectTo:home()}}):m==='login'?await a.signInWithPassword({email,password}):m==='forgot'?await a.resetPasswordForEmail(email,{redirectTo:home()}):await a.updateUser({password});
+    if(error)say(ERR[error.code]||'That didn’t work. Check your connection and try again.');
+    else if(m==='signup'&&!data.session){$('pw').value='';say('','Check your email for a link to finish signing up. If you already have an account, log in instead.')}
+    else if(m==='forgot')say('','If that email has an account, a reset link is on its way.');
+  }catch{say('That didn’t work. Check your connection and try again.')}
+  $('ab').disabled=false;
+};
 let on=false;
 function ready(){on=true;$('newh').disabled=$('addt').disabled=false;draw()}
 
@@ -170,7 +281,7 @@ function draw(){
   $('sum').textContent=!hs.length?'Build a routine, one day at a time':!due.length?'No habits scheduled today':dn===due.length?'All of today’s habits are done':`${dn} of ${due.length} habits done today`;
   const m=plus(mon(t),week*7),ks=D.map((_,i)=>plus(m,i));
   $('habits').innerHTML=!hs.length?`<div class="start"><p>Pick a habit to start with, or add your own.</p><div>${['Drink water','Read 10 pages','Exercise','Sleep by 11','Tidy up'].map(n=>`<button class="line" data-a="preset" data-n="${n}">${n}</button>`).join('')}</div></div>`:
-  `<div class="row week"><span>${short(ks[0])} – ${short(ks[6])}</span><div>${week?'<button data-a="now" data-k="now">This week</button>':''}<button class="icon" data-a="prev" data-k="prev" aria-label="Previous week">‹</button><button class="icon" data-a="next" data-k="next" aria-label="Next week" ${week?'':'disabled style="opacity:.3"'}>›</button></div></div>
+  `<div class="row week"><span>${short(ks[0])} – ${short(ks[6])}</span><div>${week?'<button data-a="now" data-k="now">This week</button>':''}<button class="icon" data-a="prev" data-k="prev" aria-label="Previous week">‹</button><button class="icon" data-a="next" data-k="next" aria-label="Next week" ${week?'':'disabled'}>›</button></div></div>
   <div class="grid days"><span></span>${ks.map((k,i)=>`<span class="${k===t?'now':''}">${D[i]}<b>${at(k).getDate()}</b></span>`).join('')}</div>`+
   hs.map(h=>{const s=streak(h);return`<div class="grid habit"><button class="name" data-a="edit" data-id="${esc(h.id)}" data-k="n${esc(h.id)}" aria-label="Edit ${esc(h.name)}"><b>${esc(h.name)}</b><small>${s?s+'-day streak':'No streak yet'}</small></button>${ks.map((k,i)=>{const d=!!h['d'+k];return !d&&!DAYS(h).includes(i)?'<span class="rest" title="Not scheduled"></span>':`<button class="dot" data-a="day" data-id="${esc(h.id)}" data-d="${k}" data-k="${esc(h.id)+k}" aria-pressed="${d}" aria-label="${esc(h.name)}, ${fmt(k,{weekday:'long',month:'long',day:'numeric'})}" ${k>t?'disabled':''}>${CK}</button>`}).join('')}</div>`}).join('');
   const open=ts.filter(x=>!x.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')),done=ts.filter(x=>x.done).sort((a,b)=>b.done-a.done);
@@ -218,6 +329,6 @@ let back=null;const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({task:$('task').value,due:$('due').value,week,dlg:edit&&{id:edit.id,name:$('nm').value,due:$('dd').value,days:picked()}}));
 const start=s=>{$('task').value=s?.task||'';$('due').value=s?.due||'';week=Math.min(0,s?.week|0);back=s?.dlg;const go=()=>on?back&&openD(back.id,back):setTimeout(go,200);if(back)go();draw()};
 hot?.ready?hot.ready(start):start(hot?.data);
-boot();
+hasAccounts?accounts():boot();
 }
 </script></body></html>

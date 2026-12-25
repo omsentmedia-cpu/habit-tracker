@@ -1,9 +1,18 @@
 # Habits and tasks
 
-A habit tracker and to-do list in a single HTML file, with no build step.
+A habit tracker and to-do list with no build step.
 
 Live site: https://habit-tracker-blush-six.vercel.app
 
-Habits, streaks and tasks are saved in the browser you use (localStorage). They don't sync between devices, and clearing browser data erases them.
+People can sign up by email or a social account, and their habits and tasks are saved to a Supabase database. They can also continue without an account, which saves in that browser only.
 
-To run it locally, open `index.html` in a browser.
+## Set up accounts
+
+1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor.
+2. Put the project URL and publishable key in `config.js`. Never put a secret key there.
+3. Under Authentication, set the site URL, and switch on the social providers you want.
+4. Set up custom SMTP, so confirmation and password reset emails reach everyone.
+
+While `config.js` is empty, the app runs without accounts.
+
+`supabase.js` is an unmodified copy of `@supabase/supabase-js` 2.119.2 (MIT).
