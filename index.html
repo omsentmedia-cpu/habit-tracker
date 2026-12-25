@@ -118,7 +118,7 @@ nav a{display:grid;place-items:center;min-height:44px;padding:0 20px;border-radi
 nav a[aria-current]{background:var(--go);color:var(--ongo)}
 #bar .tt{margin-left:auto}
 .view{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(12px,2vw,24px)}
-#find{display:grid;gap:12px}
+#find{display:grid;gap:12px}#find .hint{margin:0}
 input[type=search]{width:100%;height:48px;border:1.5px solid var(--ring);border-radius:12px;background:var(--field);padding:0 14px}
 #chips{display:flex;flex-wrap:wrap;gap:8px}
 #chips button{border:1.5px solid var(--ring);background:var(--field);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -143,6 +143,18 @@ input[type=search]{width:100%;height:48px;border:1.5px solid var(--ring);border-
 #menu button{display:block;width:100%;text-align:left;border-radius:11px;padding:0 14px}
 #menu button:hover,#menu button:focus-visible{background:var(--line)}
 #menu .del{color:var(--bad)}
+.tile a{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.grp{border-radius:20px;outline:2px dashed transparent;outline-offset:6px}
+.over{outline-color:var(--go)!important}
+.lift{opacity:.35}
+#ghost{position:fixed;z-index:9;left:0;top:0;margin:0;pointer-events:none;opacity:.94;box-shadow:0 20px 44px #00000059}
+#tray{position:fixed;z-index:8;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100vw - 24px));max-height:45vh;overflow:auto;padding:12px 14px 14px;border-radius:20px;border:1px solid var(--edge);background:light-dark(#f7fafe,#16253f);box-shadow:0 14px 40px var(--shade)}
+#tray p{font-weight:600;margin-bottom:8px}
+#tray div{display:flex;flex-wrap:wrap;gap:8px}
+#tray span{min-height:48px;padding:0 18px;display:grid;place-items:center;border:1.5px solid var(--ring);border-radius:24px;background:var(--field);font-weight:600;max-width:100%;overflow-wrap:anywhere}
+#tray .here{opacity:.5}#tray .new{border-style:dashed}
+#tray .over{background:var(--go);border-color:var(--go);color:var(--ongo)}
+.dragging,.dragging *{cursor:grabbing!important}
 .hint{font-size:14px;color:var(--mute);margin-top:6px}
 #gp{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#gp:empty{display:none}
 #gp button{border:1.5px solid var(--ring);background:var(--field);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -180,7 +192,7 @@ input[type=search]{width:100%;height:48px;border:1.5px solid var(--ring);border-
 </div>
 <section class="band board view" id="vl" hidden>
  <div class="row"><div><h1>Links</h1><p class="sub" id="lsum" aria-live="polite">Loading your links…</p></div><button class="main" id="newl" disabled>Add link</button></div>
- <div id="find"><input type="search" id="q" maxlength="200" placeholder="Search by name, address or group" aria-label="Search links" autocomplete="off"><div id="chips" role="group" aria-label="Filter by group"></div></div>
+ <div id="find"><input type="search" id="q" maxlength="200" placeholder="Search by name, address or group" aria-label="Search links" autocomplete="off"><div id="chips" role="group" aria-label="Filter by group"></div><p class="hint" id="dh">Drag a tile to move it to another group. On a phone, press and hold it first.</p></div>
  <div id="links"></div>
 </section>
 <p class="band" id="note"></p>
@@ -193,6 +205,7 @@ input[type=search]{width:100%;height:48px;border:1.5px solid var(--ring);border-
  <div id="lfx"><label class="f" for="lg">Group (optional)</label><input type="text" id="lg" maxlength="60" placeholder="Type a new group, such as Work" autocomplete="off"><div id="gp" role="group" aria-label="Your groups"></div></div>
  <p class="err" id="err" role="alert" hidden></p>
  <div class="acts"><button type="button" id="del">Delete</button><button type="button" id="cancel" style="margin-left:auto">Cancel</button><button class="main" style="margin-left:0">Save</button></div></form></dialog>
+<div id="tray" hidden><p>Move to</p><div id="spots"></div></div>
 <div id="menu" popover role="menu" aria-label="Link options"><button role="menuitem" data-m="edit">Edit</button><button role="menuitem" data-m="copy">Copy address</button><button role="menuitem" data-m="pic" id="mpic">Refresh picture</button><button role="menuitem" data-m="del" class="del">Delete</button></div>
 <div id="toast" role="status" hidden><span id="tm"></span><button id="undo">Undo</button></div>
 <script>
@@ -356,15 +369,15 @@ function draw(){
   if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
 }
 /* links: tiles saved like habits and tasks, one document each */
-let grp=null,shown=[];
+let grp=null,shown=[],drag=null;
 const web=u=>{try{const x=new URL(/^[a-z][a-z\d+.-]*:/i.test(u)&&!/^[^/:]+:\d/.test(u)?u:'https://'+u);return/^https?:$/.test(x.protocol)&&(x.hostname.includes('.')||x.hostname==='localhost')&&!x.username?x:null}catch{return null}};
 const host=x=>x.hostname.replace(/^www\./,''),groupOf=l=>String(l.group||'').trim();
 const allGroups=ls=>[...new Set(ls.map(groupOf))].filter(Boolean).sort((a,b)=>a.localeCompare(b));
 const hue=t=>[...t].reduce((n,c)=>(n*31+c.codePointAt(0))%360,7);
 const DOTS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
-const dead=new Set(),pic=u=>{try{const x=new URL(u);return x.protocol==='https:'&&!dead.has(x.href)?x.href:''}catch{return''}},IMG='loading="lazy" decoding="async" referrerpolicy="no-referrer" alt=""';
+const dead=new Set(),pic=u=>{try{const x=new URL(u);return x.protocol==='https:'&&!dead.has(x.href)?x.href:''}catch{return''}},IMG='draggable="false" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt=""';
 function drawLinks(){
-  if(!on)return;
+  if(!on||drag?.live)return;
   const all=list('link').map(l=>({...l,name:String(l.name||''),u:web(String(l.url||''))})).filter(l=>l.u).sort((a,b)=>a.name.localeCompare(b.name)),gs=allGroups(all),loose=all.some(l=>!groupOf(l));
   if(grp!==null&&!(grp?gs.includes(grp):loose))grp=null;
   const words=$('q').value.toLowerCase().split(/\s+/).filter(Boolean),hit=all.filter(l=>(grp===null||groupOf(l)===grp)&&words.every(w=>(l.name+' '+l.u.href+' '+groupOf(l)).toLowerCase().includes(w)));
@@ -374,8 +387,8 @@ function drawLinks(){
   $('chips').innerHTML=gs.length?shown.map((g,i)=>`<button data-a="grp" data-i="${i}" data-k="g${i}" aria-pressed="${g===grp}">${g===null?'All':esc(g||'No group')}</button>`).join(''):'';
     $('links').innerHTML=!all.length?'<div class="start"><p>Save a web address as a tile, put it in a group, and find it again by searching.</p><button class="line" data-a="newl">Add your first link</button></div>':
   !hit.length?'<div class="start"><p>No links match your search.</p><button class="line" data-a="clearq">Clear search</button></div>':
-  [...gs,''].map(g=>[g,hit.filter(l=>groupOf(l)===g)]).filter(x=>x[1].length).map(([g,ls])=>(gs.length?`<div class="gh"><h2>${esc(g||'No group')}</h2>${g?`<button data-a="ren" data-i="${shown.indexOf(g)}" data-k="r${esc(g)}" aria-label="Rename group ${esc(g)}">Rename</button>`:''}</div>`:'')+
-  `<div class="tiles">${ls.map(l=>{const n=l.name||host(l.u);const im=pic(l.img),ic=pic(l.icon);return`<div class="tile"><a href="${esc(l.u.href)}" target="_blank" rel="noopener noreferrer"><span class="pic" style="background:hsl(${hue(host(l.u))} 45% 34%)" aria-hidden="true">${esc([...n][0].toUpperCase())}${im?`<img src="${esc(im)}" ${IMG}>`:ic?`<img class="big" src="${esc(ic)}" ${IMG}>`:''}</span><span class="cap"><b>${esc(n)}</b><small>${im&&ic?`<img src="${esc(ic)}" ${IMG}>`:''}<span>${esc(host(l.u))}</span></small></span></a><button data-a="menu" data-id="${esc(l.id)}" data-k="n${esc(l.id)}" aria-haspopup="menu" aria-label="Options for ${esc(n)}" title="Options">${DOTS}</button></div>`}).join('')}</div>`).join('');
+  [...gs,''].map(g=>[g,hit.filter(l=>groupOf(l)===g)]).filter(x=>x[1].length).map(([g,ls])=>`<section class="grp" data-drop="${esc(g)}">`+(gs.length?`<div class="gh"><h2>${esc(g||'No group')}</h2>${g?`<button data-a="ren" data-i="${shown.indexOf(g)}" data-k="r${esc(g)}" aria-label="Rename group ${esc(g)}">Rename</button>`:''}</div>`:'')+
+  `<div class="tiles">${ls.map(l=>{const n=l.name||host(l.u);const im=pic(l.img),ic=pic(l.icon);return`<div class="tile" data-tile="${esc(l.id)}"><a draggable="false" href="${esc(l.u.href)}" target="_blank" rel="noopener noreferrer"><span class="pic" style="background:hsl(${hue(host(l.u))} 45% 34%)" aria-hidden="true">${esc([...n][0].toUpperCase())}${im?`<img src="${esc(im)}" ${IMG}>`:ic?`<img class="big" src="${esc(ic)}" ${IMG}>`:''}</span><span class="cap"><b>${esc(n)}</b><small>${im&&ic?`<img src="${esc(ic)}" ${IMG}>`:''}<span>${esc(host(l.u))}</span></small></span></a><button data-a="menu" data-id="${esc(l.id)}" data-k="n${esc(l.id)}" aria-haspopup="menu" aria-label="Options for ${esc(n)}" title="Options">${DOTS}</button></div>`}).join('')}</div></section>`).join('');
 }
 $('q').oninput=drawLinks;
 /* a picture that won't load gives way to the icon, then to the letter */
@@ -397,6 +410,47 @@ async function previews(){
   }
   looking=false;
 }
+/* drag a tile to another group: mouse moves start it at once, touch needs a short press so the page can still scroll */
+function lift(){
+  const t=document.querySelector(`[data-tile="${CSS.escape(drag.id)}"]`),l=items.get(drag.id);if(!t||!l){drag=null;return}
+  const q=t.getBoundingClientRect(),g=t.cloneNode(true),all=list('link'),from=groupOf(l);
+  drag.live=true;drag.dx=drag.x-q.left;drag.dy=drag.y-q.top;g.id='ghost';g.removeAttribute('data-tile');g.style.width=q.width+'px';g.style.height=q.height+'px';g.setAttribute('aria-hidden','true');document.body.append(g);
+  t.classList.add('lift');root.classList.add('dragging');
+  $('spots').innerHTML=[...allGroups(all),''].map(x=>`<span data-drop="${esc(x)}" class="${x===from?'here':''}">${esc(x||'No group')}</span>`).join('')+'<span data-drop="" data-new="1" class="new">New group</span>';
+  $('tray').hidden=false;if(drag.touch)navigator.vibrate?.(15);follow();
+}
+function follow(){
+  $('ghost').style.transform=`translate(${drag.x-drag.dx}px,${drag.y-drag.dy}px) rotate(2deg)`;
+  const o=document.elementFromPoint(drag.x,drag.y)?.closest('[data-drop]')||null;
+  if(o!==drag.over){drag.over?.classList.remove('over');o?.classList.add('over');drag.over=o}
+}
+function drop(ok){
+  if(!drag)return;clearTimeout(drag.timer);const d=drag;drag=null;if(!d.live)return;
+  $('ghost')?.remove();$('tray').hidden=true;root.classList.remove('dragging');d.over?.classList.remove('over');
+  addEventListener('click',stop,true);setTimeout(()=>removeEventListener('click',stop,true),60);
+  const l=items.get(d.id),o=ok?d.over:null;drawLinks();if(!l||!o)return;
+  if(o.dataset.new){openD(d.id);$('lg').value='';drawPick();$('lg').focus();return}
+  const to=o.dataset.drop,from=groupOf(l);if(to===from)return;
+  save(d.id,'update',{group:to});toast(to?`Moved to ${to}`:'Removed from its group',()=>items.has(d.id)&&save(d.id,'update',{group:from}));
+}
+const stop=e=>{e.preventDefault();e.stopPropagation()};
+$('links').addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.tile');if(!t||e.target.closest('button')||e.button||!e.isPrimary||drag)return;
+  drag={id:t.dataset.tile,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,touch:e.pointerType!=='mouse',pid:e.pointerId};
+  if(drag.touch)drag.timer=setTimeout(()=>drag&&lift(),350);
+});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.pid)return;drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.live)return follow();
+  const far=Math.hypot(drag.x-drag.sx,drag.y-drag.sy);
+  if(drag.touch){if(far>10)drop(false)}else if(far>6)lift();
+});
+addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.pid)drop(true)});
+addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.pid)drop(false)});
+addEventListener('blur',()=>drop(false));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&drag?.live)drop(false)});
+$('links').addEventListener('touchmove',e=>{if(drag?.live)e.preventDefault()},{passive:false});
+$('links').addEventListener('contextmenu',e=>{if(drag?.touch)e.preventDefault()});
 let mid=null,mbtn=null;
 function openMenu(b){
   mid=b.dataset.id;mbtn=b.dataset.k;const m=$('menu'),q=b.getBoundingClientRect();$('mpic').hidden=!uid;m.showPopover();
