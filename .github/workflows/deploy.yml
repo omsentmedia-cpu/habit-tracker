@@ -1,0 +1,39 @@
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: team_TTZQuvy4Tfs62rwVjTvyBs5R
+      VERCEL_PROJECT_ID: prj_2T7iXrWVpd01Wx1wFRmXfkofo58r
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check the token is set
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Add a repository secret named VERCEL_TOKEN, then run this again."
+            exit 1
+          fi
+      - name: Collect the site files
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          cp index.html config.js supabase.js "$RUNNER_TEMP/site/"
+      - name: Deploy
+        working-directory: ${{ runner.temp }}/site
+        run: npx --yes vercel@69.8.0 deploy --prod --yes --token "$VERCEL_TOKEN"

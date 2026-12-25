@@ -16,3 +16,7 @@ People can sign up by email or a social account, and their habits and tasks are 
 While `config.js` is empty, the app runs without accounts.
 
 `supabase.js` is an unmodified copy of `@supabase/supabase-js` 2.119.2 (MIT).
+
+## Deploys
+
+Every push to `main` deploys to Vercel through `.github/workflows/deploy.yml`. It needs a repository secret named `VERCEL_TOKEN`. New site files must be added to its copy step.
